@@ -31,13 +31,13 @@
             <main>
                 <section id="filter">
                     <h2>Фільтр за датою/категорією</h2>
-                    <div id="filter-btn-container" style="display: flex; gap: 10px; margin-top: 10px;">
-                        <button class="filter-btn" @click="selectedCategory = 'Всі'">Всі події</button>
-                        <button class="filter-btn" @click="selectedCategory = 'Музика'">Музика</button>
-                        <button class="filter-btn" @click="selectedCategory = 'Театр'">Театр</button>
-                        <button class="filter-btn" @click="selectedCategory = 'Виставка'">Виставка</button>
-                        <button class="filter-btn" @click="selectedCategory = 'Спорт'">Спорт</button>
-                        <button class="filter-btn" @click="selectedCategory = 'Свято'">Свята</button>
+                    <div id="filter-btn-container">
+                            <button :class="['filter-btn', { active: selectedCategory === 'Всі' }]" @click="selectedCategory = 'Всі'">Всі події</button>
+                            <button :class="['filter-btn', { active: selectedCategory === 'Музика' }]" @click="selectedCategory = 'Музика'">Музика</button>
+                            <button :class="['filter-btn', { active: selectedCategory === 'Театр' }]" @click="selectedCategory = 'Театр'">Театр</button>
+                            <button :class="['filter-btn', { active: selectedCategory === 'Виставка' }]" @click="selectedCategory = 'Виставка'">Виставка</button>
+                            <button :class="['filter-btn', { active: selectedCategory === 'Спорт' }]" @click="selectedCategory = 'Спорт'">Спорт</button>
+                            <button :class="['filter-btn', { active: selectedCategory === 'Свято' }]" @click="selectedCategory = 'Свято'">Свята</button>
                     </div>
                 </section>
 
@@ -51,23 +51,40 @@
                         <event-card 
                             v-for="event in filteredEvents" 
                             :key="event.id"
+                            :id="event.id"
                             :title="event.title"
                             :category="event.category"
-                            :date="event.date">
+                            :date="event.date"
+                            @select="selectEvent"
+                            :class="{ 'is-selected': selectedEvent && selectedEvent.id === event.id }">
                         </event-card>
                     </div>
                     
                     <form id="add-event-form" @submit.prevent="addEvent">
-                        <input type="text" id="title" v-model="newEvent.title" required>
-                        <select id="category" v-model="newEvent.category">
-                            <option value="Музика">Музика</option>
-                            <option value="Театр">Театр</option>
-                            <option value="Виставка">Виставка</option>
-                            <option value="Спорт">Спорт</option>
-                            <option value="Свято">Свято</option>
-                        </select>
-                        <input type="date" id="date" v-model="newEvent.date" required>
-                        <button type="submit">Додати подію</button>
+                        <h3>Створити нову подію</h3>
+
+                            <input 
+                                type="text" 
+                                id="title" 
+                                v-model="newEvent.title" 
+                                placeholder="Назва події" 
+                                required 
+                                pattern=".{3,}"
+                                @invalid="handleInvalidTitle"
+                                @input="clearTitleValidity"
+                            >
+                            
+                            <select id="category" v-model="newEvent.category">
+                                <option value="Музика">Музика</option>
+                                <option value="Театр">Театр</option>
+                                <option value="Виставка">Виставка</option>
+                                <option value="Спорт">Спорт</option>
+                                <option value="Свято">Свято</option>
+                            </select>
+                            
+                            <input type="date" id="date" v-model="newEvent.date" required>
+                            
+                            <button type="submit">Додати подію</button>
                     </form>
                 </section>
 
@@ -76,6 +93,15 @@
             <aside id="selected-event">
                 <div class="container">
                     <h2>Деталі обраної події</h2>
+                    <p v-if="!selectedEvent">Оберіть подію зі списку</p>
+                    <div v-else>
+                        <h3>{{ selectedEvent.title }}</h3>
+                        <p>Категорія: {{ selectedEvent.category }}</p>
+                        <p>Дата: {{ selectedEvent.date }}</p>
+                        <p>
+                            {{ selectedEvent.daysUntil < 0 ? 'Подія минула' : 'Днів до події: ' + selectedEvent.daysUntil }}
+                        </p>
+                    </div>
                 </div>
             </aside>
         </div>

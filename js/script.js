@@ -2,7 +2,8 @@
 //  що може бути повільніше за попередню компіляцію
 
 const EventCard = {
-    props: ['title', 'category', 'date'],
+    props: ['id', 'title', 'category', 'date'],
+    emits: ['select'],
     
     computed: 
     {
@@ -29,10 +30,23 @@ const EventCard = {
             return '';
         }
     },
-    
+    methods: 
+    {
+        selectEvent() {
+            this.$emit('select', 
+            {
+                id: this.id,
+                title: this.title,
+                category: this.category,
+                date: this.date,
+                daysUntil: this.daysUntil
+            });
+        }
+    },
 
     template: `
-        <article :class="['event-card', categoryClass]" :data-date="date">
+        <article :class="['event-card', categoryClass]" :data-date="date"
+                tabindex="0" @click="selectEvent" @keyup.enter="selectEvent">
             <span class="badge">{{ category }}</span>
             <h3>{{ title }}</h3>
             <span style="position: absolute; bottom: 10px; right: 10px; color: white; font-size: 0.85rem; font-weight: bold;">
@@ -62,6 +76,7 @@ Vue.createApp({
             loading: false,
             error: null,
             selectedCategory: 'Всі',
+            selectedEvent: null,
 
             newEvent: 
             {
@@ -82,6 +97,10 @@ Vue.createApp({
     },
     methods: 
     {
+        selectEvent(event)
+        {
+            this.selectedEvent = event;
+        },
         async loadData() 
         {
             this.loading = true;
@@ -95,6 +114,7 @@ Vue.createApp({
                 {
                     throw new Error('Дані про події не знайдено');
                 }
+                
                 const data = await response.json();
                 
                 const adaptedEvents = data.map(holiday => (
@@ -110,7 +130,15 @@ Vue.createApp({
             } 
             catch (error) 
             {
-                this.error = (error.message === 'Failed to fetch' || error.name === 'TypeError') ? 'Помилка мережі' : error.message;
+                if (error.message === 'Failed to fetch' || error.name === 'TypeError') 
+                {
+                    this.error = 'Помилка мережі';
+                }
+                else 
+                {
+                    this.error = error.message;
+                }
+                
                 console.error('Деталі помилки: ', error);
             } 
             finally 
@@ -118,13 +146,30 @@ Vue.createApp({
                 this.loading = false;
             }
         },
+
+
+        handleInvalidTitle(event) 
+        {
+            const titleInput = event.target;
+            
+            if (titleInput.validity.valueMissing)
+                titleInput.setCustomValidity('Поле є обов\'язковим!');
+            else if (titleInput.validity.patternMismatch)
+                titleInput.setCustomValidity('Назва занадто коротка! Введіть щонайменше 3 символи.');
+        },
+
+        clearTitleValidity(event) 
+        {
+            const titleInput = event.target;
+            titleInput.setCustomValidity('');
+        },
+        
         addEvent() 
         {
             const [year, month, day] = this.newEvent.date.split('-');
             const formattedDate = `${day}.${month}.${year}`;
 
-            this.events.push(
-            {
+            this.events.push({
                 id: this.nextId++,
                 title: this.newEvent.title,
                 category: this.newEvent.category,
@@ -138,7 +183,8 @@ Vue.createApp({
 
         reloadEvents() 
         {
-            this.events.length = 5; 
+            this.events = this.events.filter(event => event.category !== 'Свято');
+            this.selectedEvent = null;
             this.loadData();
         }
     }

@@ -101,6 +101,7 @@ header nav a:hover
     color: #eee8e8; 
     border: 2px solid #ffffff; 
     box-shadow: 0 0 4px var(--neon-color);
+    cursor: pointer;
 }
 
 .event-card:hover 
@@ -111,7 +112,10 @@ header nav a:hover
             0 0 30px var(--neon-color),    
             inset 0 0 6px var(--neon-color); 
 }
-
+.event-card.is-selected {
+    border-color: var(--neon-color);
+    box-shadow: 0 0 15px var(--neon-color), inset 0 0 8px var(--neon-color);
+}
 .badge 
 {
     position: absolute;
@@ -242,4 +246,99 @@ footer
         align-items: start; 
     }
     .event-card { font-size: 1.5rem; }
+}
+
+#filter-btn-container 
+{
+    display: flex;
+    flex-wrap: wrap; 
+    gap: 10px;
+    margin-top: 15px;
+    margin-bottom: 30px;
+}
+
+.filter-btn, #reload-btn 
+{
+    background-color: transparent;
+    color: #eee8e8;
+    border: 1px solid #2cab6a;
+    padding: 8px 18px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: bold;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.filter-btn:hover, 
+.filter-btn.active,
+#reload-btn:hover {
+    background-color: #2cab6a;
+    color: #ffffff;
+}
+
+#reload-btn {
+    border-radius: 8px;
+    margin-bottom: 25px;
+}
+
+#add-event-form 
+{
+    display: flex;
+    flex-direction: column;
+    background-color: #010c20;
+    padding: 25px;
+    gap: 15px;  
+    border: 1px solid #1a3d28;
+    border-radius: 8px;
+    margin-top: 50px;
+    width: 100%;
+}
+
+#add-event-form h3 
+{
+    margin-top: 0;
+    margin-bottom: 20px;
+    color: #3bec91;
+}
+
+#add-event-form input,
+#add-event-form select 
+{
+    width: 100%;
+    background-color: #000814;
+    color: #eee8e8;
+    border: 1px solid #1a3d28;
+    padding: 12px;
+    border-radius: 4px;
+    font-size: 1rem;
+    font-family: inherit;
+    color-scheme: dark;
+    transition: border-color 0.2s ease;
+}
+
+#add-event-form input:focus,
+#add-event-form select:focus 
+{
+    outline: none;
+    border-color: #3bec91;
+}
+
+#add-event-form button 
+{
+    background-color: #2cab6a;
+    color: #ffffff;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 4px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+#add-event-form button:hover 
+{
+    background-color: #3bec91;
+    color: #000814;
 }
