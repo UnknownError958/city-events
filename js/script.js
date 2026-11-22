@@ -2,8 +2,8 @@
 //  що може бути повільніше за попередню компіляцію
 
 const EventCard = {
-    props: ['id', 'title', 'category', 'date'],
-    emits: ['select'],
+    props: ['id', 'title', 'category', 'date', 'location', 'isFavorite'],
+    emits: ['select', 'toggle-favorite'],
     
     computed: 
     {
@@ -32,21 +32,35 @@ const EventCard = {
     },
     methods: 
     {
-        selectEvent() {
+        selectEvent() 
+        {
             this.$emit('select', 
             {
                 id: this.id,
                 title: this.title,
                 category: this.category,
                 date: this.date,
+                location: this.location,
                 daysUntil: this.daysUntil
             });
+        },
+        onToggleFavorite() 
+        {
+            this.$emit('toggle-favorite', this.id);
         }
     },
 
     template: `
         <article :class="['event-card', categoryClass]" :data-date="date"
                 tabindex="0" @click="selectEvent" @keyup.enter="selectEvent">
+                <button 
+                    type="button" 
+                    class="fav-btn" 
+                    :class="{ active: isFavorite }"
+                    @click.stop="onToggleFavorite"
+                    title="Додати в обране">
+                    {{ isFavorite ? '❤︎' : '♡' }}
+                </button>
             <span class="badge">{{ category }}</span>
             <h3>{{ title }}</h3>
             <span style="position: absolute; bottom: 10px; right: 10px; color: white; font-size: 0.85rem; font-weight: bold;">
@@ -56,6 +70,113 @@ const EventCard = {
     `
 };
 
+const STORAGE_KEY = 'appEvents';
+const DB_NAME = 'CityEventsDB';
+const DB_VERSION = 1;
+const STORE_NAME = 'savedEvents';
+
+// Відкриття БД IndexedDB
+function openDB() 
+{
+    return new Promise((resolve, reject) => 
+    {
+        if (!window.indexedDB) 
+        {
+            reject(new Error('Ваш браузер не підтримує IndexedDB.'));
+            return;
+        }
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+        request.onupgradeneeded = (event) => 
+        {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) 
+                db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+        };
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+function saveToLocalStorage(items) 
+{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+}
+
+function loadFromLocalStorage(defaultItems = []) 
+{
+    try 
+    {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : defaultItems;
+    } 
+    catch (error) 
+    {
+        console.error('Пошкоджені дані в localStorage:', error);
+        return defaultItems;
+    }
+}
+// Додавання/оновлення запису
+async function addItem(item) 
+{
+    const db = await openDB();
+    return new Promise((resolve, reject) => 
+    {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put({ ...item });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+// Оновлення запису
+const updateItem = async (item) => addItem(item);
+
+// Отримання всіх записів
+async function getAllItems() 
+{
+    const db = await openDB();
+    return new Promise((resolve, reject) => 
+    {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const request = tx.objectStore(STORE_NAME).getAll();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+// Видалення запису за id
+async function deleteItem(id) 
+{
+    const db = await openDB();
+    return new Promise((resolve, reject) => 
+    {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+
+const MIGRATED_KEY = 'migrated';
+// Одноразова міграція з localStorage
+
+async function migrateFromLocalStorage() 
+{
+    if (localStorage.getItem(MIGRATED_KEY) === 'true') 
+        return;
+
+    const existingItems = await getAllItems();
+    const favoriteItems = loadFromLocalStorage([]).filter(item => item.isFavorite);
+
+    if (existingItems.length === 0 && favoriteItems.length > 0) 
+    {
+        for (const item of favoriteItems) 
+            await addItem(item);
+    }
+
+    localStorage.setItem(MIGRATED_KEY, 'true');
+}
+
 Vue.createApp({
     components: 
     {
@@ -64,13 +185,12 @@ Vue.createApp({
     data() 
     {
         return {
-            events: 
-            [
-                { id: 1, title: 'Джазовий вечір просто неба', category: 'Музика', date: '25.10.2027' },
-                { id: 2, title: 'Прем\'єра вистави «Тіні»', category: 'Театр', date: '26.11.2026' },
-                { id: 3, title: 'Виставка робототехніки', category: 'Виставка', date: '30.09.2027' },
-                { id: 4, title: 'Турнір з вуличного баскетболу', category: 'Спорт', date: '29.10.2026' },
-                { id: 5, title: 'Акустичний концерт', category: 'Музика', date: '26.12.2026' }
+            events: [
+                { id: 1, title: 'Джазовий вечір просто неба', category: 'Музика', location: 'Ботанічний сад', date: '25.10.2027', isFavorite: false },
+                { id: 2, title: 'Прем\'єра вистави «Тіні»', category: 'Театр', location: 'Драматичний театр ім. Лесі Українки', date: '26.11.2026', isFavorite: false },
+                { id: 3, title: 'Виставка робототехніки', category: 'Виставка', location: 'Міський виставковий центр', date: '30.09.2027', isFavorite: false },
+                { id: 4, title: 'Турнір з вуличного баскетболу', category: 'Спорт', location: 'Спортивний майданчик «Авангард»', date: '29.10.2026', isFavorite: false },
+                { id: 5, title: 'Акустичний концерт', category: 'Музика', location: 'Арт-простір «Культура»', date: '26.12.2026', isFavorite: false }
             ],
             nextId: 6,
             loading: false,
@@ -82,16 +202,31 @@ Vue.createApp({
             {
                 title: '',
                 category: 'Музика',
+                location: '',
                 date: ''
             }
         };
     },
-    computed: {
+    async mounted() 
+    {
+        try 
+        {
+            await migrateFromLocalStorage();
+            await this.refreshEvents();
+        } 
+        catch (error) 
+        {
+            console.error(error);
+            this.error = 'IndexedDB недоступна.';
+        }
+    },
+    computed: 
+    {
         filteredEvents() {
             if (this.selectedCategory === 'Всі') 
-            {
                 return this.events;
-            }
+            if (this.selectedCategory === 'Обрані') 
+                return this.events.filter(event => event.isFavorite);
             return this.events.filter(event => event.category === this.selectedCategory);
         }
     },
@@ -99,7 +234,11 @@ Vue.createApp({
     {
         selectEvent(event)
         {
-            this.selectedEvent = event;
+            this.error = null;
+            if (this.selectedEvent && this.selectedEvent.id === event.id)
+                this.selectedEvent = null;
+            else
+                this.selectedEvent = event;
         },
         async loadData() 
         {
@@ -122,11 +261,26 @@ Vue.createApp({
                     id: this.nextId++,
                     title: holiday.localName,
                     category: 'Свято',
-                    date: holiday.date.split('-').reverse().join('.')
+                    location: 'Загальноміська подія',
+                    date: holiday.date.split('-').reverse().join('.'),
+                    isFavorite: false
                 }));
 
-                this.events.push(...adaptedEvents);
-                
+                const newHolidays = data.filter(holiday => 
+                {
+                    const formattedDate = holiday.date.split('-').reverse().join('.');
+                    return !this.events.some(e => e.title === holiday.localName && e.date === formattedDate);
+                }).map(holiday => (
+                {
+                    id: this.nextId++,
+                    title: holiday.localName,
+                    category: 'Свято',
+                    location: 'Загальноміська подія',
+                    date: holiday.date.split('-').reverse().join('.'),
+                    isFavorite: false
+                }));
+
+                this.events.push(...newHolidays);
             } 
             catch (error) 
             {
@@ -169,23 +323,93 @@ Vue.createApp({
             const [year, month, day] = this.newEvent.date.split('-');
             const formattedDate = `${day}.${month}.${year}`;
 
-            this.events.push({
+            this.events.push(
+            {
                 id: this.nextId++,
                 title: this.newEvent.title,
                 category: this.newEvent.category,
-                date: formattedDate
+                location: this.newEvent.location,
+                date: formattedDate,
+                isFavorite: false
             });
 
             this.newEvent.title = '';
             this.newEvent.category = 'Музика';
+            this.newEvent.location = '';
             this.newEvent.date = '';
         },
 
-        reloadEvents() 
+        async reloadEvents() 
         {
-            this.events = this.events.filter(event => event.category !== 'Свято');
+            this.events = this.events.filter(event => event.category !== 'Свято' || event.isFavorite);
             this.selectedEvent = null;
-            this.loadData();
-        }
+            await this.loadData();
+        },
+
+        async toggleFavorite(id) 
+        {
+            const event = this.events.find(e => e.id === id);
+            if (!event) 
+                return;
+
+            const makeFavorite = !event.isFavorite;
+            try 
+            {
+                if (makeFavorite) 
+                    await addItem({ ...event, isFavorite: true });
+                else 
+                    await deleteItem(id);
+
+                event.isFavorite = makeFavorite;
+            } 
+            catch (error) 
+            {
+                console.error(error);
+                this.error = 'Не вдалося оновити обране.';
+            }
+        },
+
+       async deleteEvent(id) 
+        {
+            try 
+            {
+                await deleteItem(id);
+                this.events = this.events.filter(e => e.id !== id);
+                if (this.selectedEvent && this.selectedEvent.id === id) 
+                    this.selectedEvent = null;
+            } 
+            catch (error) 
+            {
+                console.error(error);
+                this.error = 'Не вдалося видалити подію.';
+            }
+        },
+
+        clearEvent()
+        {
+            if (!this.selectedEvent) 
+            {
+                this.error = 'Оберіть подію зі списку, щоб видалити її.';
+                return;
+            }
+            this.error = null;
+            this.deleteEvent(this.selectedEvent.id);
+        },
+        async refreshEvents() 
+        {
+            const saved = await getAllItems();
+            const savedIds = saved.map(e => e.id);
+
+            this.events.forEach(e => e.isFavorite = savedIds.includes(e.id));
+
+            saved.forEach(item => 
+            {
+                if (!this.events.some(e => e.id === item.id)) 
+                    this.events.push(item);
+            });
+
+            const maxId = this.events.length > 0 ? Math.max(...this.events.map(e => e.id)) : 0;
+            this.nextId = maxId + 1;
+        },
     }
 }).mount('#app');

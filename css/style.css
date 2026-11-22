@@ -102,6 +102,7 @@ header nav a:hover
     border: 2px solid #ffffff; 
     box-shadow: 0 0 4px var(--neon-color);
     cursor: pointer;
+    padding-top: 42px;
 }
 
 .event-card:hover 
@@ -341,4 +342,73 @@ footer
 {
     background-color: #3bec91;
     color: #000814;
+}
+
+.action-buttons 
+{
+    display: flex;
+    gap: 12px;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+}
+
+#reload-btn, #clear-btn 
+{
+    margin-bottom: 0;
+    border-radius: 8px;
+}
+
+#clear-btn 
+{
+    background-color: transparent;
+    color: #eee8e8;
+    border: 1px solid #ff0055;
+    padding: 8px 18px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: bold;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+#clear-btn:hover {
+    background-color: #ff0055;
+    color: #ffffff;
+}
+
+.fav-btn 
+{
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    width: 28px;
+    height: 28px;
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: #eee8e8;
+    transition: transform 0.2s ease, color 0.2s ease, text-shadow 0.2s ease;
+}
+
+.fav-btn:hover 
+{
+    transform: scale(1.2);
+    color: #ff0055;
+}
+
+
+.fav-btn.active 
+{
+    color: #ff0055;
+    text-shadow: 0 0 8px rgba(255, 0, 85, 0.8);
+}
+
+.fav-btn:not(.active) 
+{
+    font-size: 2rem;
 }

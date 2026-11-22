@@ -38,6 +38,7 @@
                             <button :class="['filter-btn', { active: selectedCategory === 'Виставка' }]" @click="selectedCategory = 'Виставка'">Виставка</button>
                             <button :class="['filter-btn', { active: selectedCategory === 'Спорт' }]" @click="selectedCategory = 'Спорт'">Спорт</button>
                             <button :class="['filter-btn', { active: selectedCategory === 'Свято' }]" @click="selectedCategory = 'Свято'">Свята</button>
+                            <button :class="['filter-btn', { active: selectedCategory === 'Обрані' }]" @click="selectedCategory = 'Обрані'">Обрані</button>
                     </div>
                 </section>
 
@@ -46,7 +47,10 @@
                     <p>Загальна кількість подій: {{ filteredEvents.length }}</p>
                     <p v-if="loading" style="color: #ccff00;">Завантаження даних...</p>
                     <p v-if="error" style="color: #ff0055; font-weight: bold;">{{ error }}</p>
-                    <button id="reload-btn" @click="reloadEvents" style="margin-bottom: 20px;">Завантажити події</button>
+                    <div class="action-buttons">
+                        <button id="reload-btn" @click="reloadEvents">Завантажити події</button>
+                        <button id="clear-btn" @click="clearEvent">Видалити подію</button>
+                    </div>
                     <div class="cards" id="events-list">
                         <event-card 
                             v-for="event in filteredEvents" 
@@ -55,6 +59,9 @@
                             :title="event.title"
                             :category="event.category"
                             :date="event.date"
+                            :location="event.location"
+                            :is-favorite="event.isFavorite"
+                            @toggle-favorite="toggleFavorite"
                             @select="selectEvent"
                             :class="{ 'is-selected': selectedEvent && selectedEvent.id === event.id }">
                         </event-card>
@@ -84,6 +91,14 @@
                             
                             <input type="date" id="date" v-model="newEvent.date" required>
                             
+                            <input 
+                                type="text" 
+                                id="location" 
+                                v-model="newEvent.location" 
+                                placeholder="Місце проведення" 
+                                required    
+                            >
+
                             <button type="submit">Додати подію</button>
                     </form>
                 </section>
@@ -97,6 +112,7 @@
                     <div v-else>
                         <h3>{{ selectedEvent.title }}</h3>
                         <p>Категорія: {{ selectedEvent.category }}</p>
+                        <p>Місце: {{ selectedEvent.location }}</p>
                         <p>Дата: {{ selectedEvent.date }}</p>
                         <p>
                             {{ selectedEvent.daysUntil < 0 ? 'Подія минула' : 'Днів до події: ' + selectedEvent.daysUntil }}
