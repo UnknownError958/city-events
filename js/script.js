@@ -19,7 +19,13 @@ const EventCard = {
             
             return daysLeft;
         },
-
+        progressPercent() 
+        {
+            const maxDays = 365;
+            if (this.daysUntil <= 0) return 0;
+            if (this.daysUntil >= maxDays) return 100;
+            return Math.round((this.daysUntil / maxDays) * 100);
+        },
         categoryClass() 
         {
             if (this.category === 'Музика') return 'category-music';
@@ -61,9 +67,15 @@ const EventCard = {
                     title="Додати в обране">
                     {{ isFavorite ? '❤︎' : '♡' }}
                 </button>
+
+            <div class="event-progress">
+                <div class="event-progress-fill" :style="{ '--progress-width': progressPercent + '%' }">
+                </div>
+            </div>
+            
             <span class="badge">{{ category }}</span>
             <h3>{{ title }}</h3>
-            <span style="position: absolute; bottom: 10px; right: 10px; color: white; font-size: 0.85rem; font-weight: bold;">
+            <span style="position: absolute; bottom: 15px; right: 10px; color: white; font-size: 0.85rem; font-weight: bold;">
                 {{ daysUntil < 0 ? 'Подія минула' : 'Днів: ' + daysUntil }}
             </span>
         </article>
@@ -222,12 +234,28 @@ Vue.createApp({
     },
     computed: 
     {
-        filteredEvents() {
-            if (this.selectedCategory === 'Всі') 
-                return this.events;
+        filteredEvents() 
+        {
+            let result = this.events;
             if (this.selectedCategory === 'Обрані') 
-                return this.events.filter(event => event.isFavorite);
-            return this.events.filter(event => event.category === this.selectedCategory);
+                result = this.events.filter(event => event.isFavorite);
+            else if (this.selectedCategory !== 'Всі') 
+                result = this.events.filter(event => event.category === this.selectedCategory);
+
+            const today = new Date().setHours(0, 0, 0, 0);
+            const parseDate = (dateStr) => 
+            {
+                const [day, month, year] = dateStr.split('.');
+                return new Date(year, month - 1, day);
+            };
+
+            return [...result].sort((a, b) => 
+            {
+                const dateA = parseDate(a.date);
+                const dateB = parseDate(b.date);
+
+                return (dateA < today) - (dateB < today) || dateA - dateB;
+            });
         }
     },
     methods: 

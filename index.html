@@ -53,9 +53,10 @@
                     </div>
                     <div class="cards" id="events-list">
                         <event-card 
-                            v-for="event in filteredEvents" 
-                            :key="event.id"
+                            v-for="(event, index) in filteredEvents"
+                            :key="selectedCategory + '-' + event.id"
                             :id="event.id"
+                            :style="{ animationDelay: (index * 0.7) + 's' }"
                             :title="event.title"
                             :category="event.category"
                             :date="event.date"
