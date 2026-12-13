@@ -23,12 +23,12 @@
         <header class="site-header">
             <h1>Афіша подій міста</h1>
             <nav>
-                <a href="#events">Події</a>
-                <a href="#selected-event">Обрана подія</a>
+                <a href="#/" data-link>Події</a>
+                <a href="#/saved" data-link>Збережені</a>
             </nav>
         </header>
-        <div class="layout container">
-            <main>
+        <main id="page-view" class="container">
+            <div v-if="currentView === 'home'">
                 <section id="filter">
                     <h2>Фільтр за датою/категорією</h2>
                     <div id="filter-btn-container">
@@ -38,95 +38,127 @@
                             <button :class="['filter-btn', { active: selectedCategory === 'Виставка' }]" @click="selectedCategory = 'Виставка'">Виставка</button>
                             <button :class="['filter-btn', { active: selectedCategory === 'Спорт' }]" @click="selectedCategory = 'Спорт'">Спорт</button>
                             <button :class="['filter-btn', { active: selectedCategory === 'Свято' }]" @click="selectedCategory = 'Свято'">Свята</button>
-                            <button :class="['filter-btn', { active: selectedCategory === 'Обрані' }]" @click="selectedCategory = 'Обрані'">Обрані</button>
                     </div>
                 </section>
-
+            
                 <section id="events">
-                    <h2>Події</h2>
-                    <p>Загальна кількість подій: {{ filteredEvents.length }}</p>
-                    <p v-if="loading" style="color: #ccff00;">Завантаження даних...</p>
-                    <p v-if="error" style="color: #ff0055; font-weight: bold;">{{ error }}</p>
-                    <div class="action-buttons">
-                        <button id="reload-btn" @click="reloadEvents">Завантажити події</button>
-                        <button id="clear-btn" @click="clearEvent">Видалити подію</button>
-                    </div>
-                    <div class="cards" id="events-list">
-                        <event-card 
-                            v-for="(event, index) in filteredEvents"
-                            :key="selectedCategory + '-' + event.id"
-                            :id="event.id"
-                            :style="{ animationDelay: (index * 0.7) + 's' }"
-                            :title="event.title"
-                            :category="event.category"
-                            :date="event.date"
-                            :location="event.location"
-                            :is-favorite="event.isFavorite"
-                            @toggle-favorite="toggleFavorite"
-                            @select="selectEvent"
-                            :class="{ 'is-selected': selectedEvent && selectedEvent.id === event.id }">
-                        </event-card>
-                    </div>
-                    
-                    <form id="add-event-form" @submit.prevent="addEvent">
-                        <h3>Створити нову подію</h3>
+                <h2>Події</h2>
+                <p>Загальна кількість подій: {{ filteredEvents.length }}</p>
+                <p v-if="loading" style="color: #ccff00;">Завантаження даних...</p>
+                <p v-if="error" style="color: #ff0055; font-weight: bold;">{{ error }}</p>
+                <div class="action-buttons">
+                    <button id="reload-btn" @click="reloadEvents">Завантажити події</button>
+                    <button id="clear-btn" @click="clearEvent">Видалити подію</button>
+                </div>
+                <div class="cards" id="events-list">
+                    <event-card 
+                        v-for="(event, index) in filteredEvents"
+                        :key="selectedCategory + '-' + event.id"
+                        :id="event.id"
+                        :style="{ animationDelay: (index * 0.7) + 's' }"
+                        :title="event.title"
+                        :category="event.category"
+                        :date="event.date"
+                        :location="event.location"
+                        :is-favorite="event.isFavorite"
+                        @toggle-favorite="toggleFavorite"
+                        @select="selectEvent"
+                        :class="{ 'is-selected': selectedEvent && selectedEvent.id === event.id }">
+                    </event-card>
+                </div>
+                
+                <form id="add-event-form" @submit.prevent="addEvent">
+                    <h3>Створити нову подію</h3>
 
-                            <input 
-                                type="text" 
-                                id="title" 
-                                v-model="newEvent.title" 
-                                placeholder="Назва події" 
-                                required 
-                                pattern=".{3,}"
-                                @invalid="handleInvalidTitle"
-                                @input="clearTitleValidity"
-                            >
-                            
-                            <select id="category" v-model="newEvent.category">
-                                <option value="Музика">Музика</option>
-                                <option value="Театр">Театр</option>
-                                <option value="Виставка">Виставка</option>
-                                <option value="Спорт">Спорт</option>
-                                <option value="Свято">Свято</option>
-                            </select>
-                            
-                            <input type="date" id="date" v-model="newEvent.date" required>
-                            
-                            <input 
-                                type="text" 
-                                id="location" 
-                                v-model="newEvent.location" 
-                                placeholder="Місце проведення" 
-                                required    
-                            >
+                        <input 
+                            type="text" 
+                            id="title" 
+                            v-model="newEvent.title" 
+                            placeholder="Назва події" 
+                            required 
+                            pattern=".{3,}"
+                            @invalid="handleInvalidTitle"
+                            @input="clearTitleValidity"
+                        >
+                        
+                        <select id="category" v-model="newEvent.category">
+                            <option value="Музика">Музика</option>
+                            <option value="Театр">Театр</option>
+                            <option value="Виставка">Виставка</option>
+                            <option value="Спорт">Спорт</option>
+                            <option value="Свято">Свято</option>
+                        </select>
+                        
+                        <input type="date" id="date" v-model="newEvent.date" required>
+                        
+                        <input 
+                            type="text" 
+                            id="location" 
+                            v-model="newEvent.location" 
+                            placeholder="Місце проведення" 
+                            required    
+                        >
 
-                            <button type="submit">Додати подію</button>
-                    </form>
+                        <button type="submit">Додати подію</button>
+                </form>
                 </section>
+            </div>
+            <section v-else-if="currentView === 'saved'" id="saved-events">
+                <h2>Збережені події</h2>
+                <p v-if="savedEvents.length === 0">Список обраних подій порожній.</p>
+                <div v-else class="cards">
+                    <event-card 
+                        v-for="(event, index) in savedEvents"
+                        :key="'saved-' + event.id"
+                        :id="event.id"
+                        :style="{ animationDelay: (index * 0.2) + 's' }"
+                        :title="event.title"
+                        :category="event.category"
+                        :date="event.date"
+                        :location="event.location"
+                        :is-favorite="event.isFavorite"
+                        @toggle-favorite="toggleFavorite"
+                        @select="selectEvent">
+                    </event-card>
+                </div>
+            </section>
 
-            </main>
-
-            <aside id="selected-event">
-                <div class="container">
-                    <h2>Деталі обраної події</h2>
-                    <p v-if="!selectedEvent">Оберіть подію зі списку</p>
-                    <div v-else>
-                        <h3>{{ selectedEvent.title }}</h3>
-                        <p>Категорія: {{ selectedEvent.category }}</p>
-                        <p>Місце: {{ selectedEvent.location }}</p>
-                        <p>Дата: {{ selectedEvent.date }}</p>
-                        <p>
-                            {{ selectedEvent.daysUntil < 0 ? 'Подія минула' : 'Днів до події: ' + selectedEvent.daysUntil }}
-                        </p>
+            <section v-else-if="currentView === 'detail'" id="event-detail">
+                <div v-if="currentEvent">
+                    <h2>{{ currentEvent.title }}</h2>
+                    <p><strong>Категорія:</strong> {{ currentEvent.category }}</p>
+                    <p><strong>Дата:</strong> {{ currentEvent.date }}</p>
+                    <p><strong>Місце:</strong> {{ currentEvent.location }}</p>
+                    <p>
+                        {{ getDaysUntil(currentEvent.date) < 0 ? 'Подія минула' : 'Днів до події: ' + getDaysUntil(currentEvent.date) }}
+                    </p>
+                    <div class="action-buttons">
+                        <button class="filter-btn" @click="toggleFavorite(currentEvent.id)">
+                            {{ currentEvent.isFavorite ? 'Видалити з обраного' : 'Додати в обране' }}
+                        </button>
+                        <a href="#/" data-link class="filter-btn" style="text-decoration: none;"> Назад до списку</a>
                     </div>
                 </div>
-            </aside>
-        </div>
+                <div v-else>
+                    <h2>Подію не знайдено</h2>
+                    <p>Подію з таким ідентифікатором не знайдено.</p>
+                    <a href="#/" data-link class="filter-btn" style="text-decoration: none;">Повернутися на головну</a>
+                </div>
+            </section>
+
+            <section v-else id="not-found">
+                <h2>Сторінку не знайдено</h2>
+                <p>Запитуваного маршруту не існує.</p>
+                <a href="#/" data-link class="filter-btn" style="text-decoration: none;">Повернутися на головну</a>
+            </section>
+        </main>
         <footer>
             <div class="container">
                 <p>Контакти організаторів:</p>
             </div>
         </footer>
     </div>
+
+    
 </body> 
 </html> 

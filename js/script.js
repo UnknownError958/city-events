@@ -1,24 +1,22 @@
 //Без збірки React із JSX потребує підключення Babel standalone, який транслює JSX у браузері під час завантаження сторінки,
 //  що може бути повільніше за попередню компіляцію
 
+function calculateDaysUntil(dateStr) 
+{
+    const [day, month, year] = dateStr.split('.');
+    const eventDate = new Date(year, month - 1, day);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return Math.round((eventDate - today) / (1000 * 60 * 60 * 24));
+}
+
 const EventCard = {
     props: ['id', 'title', 'category', 'date', 'location', 'isFavorite'],
     emits: ['select', 'toggle-favorite'],
     
     computed: 
     {
-        daysUntil() 
-        {
-            const parts = this.date.split('.');
-            const eventDate = new Date(parts[2], parts[1] - 1, parts[0]);
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            
-            const timeLeft = eventDate - today;
-            const daysLeft = Math.round(timeLeft / (1000 * 60 * 60 * 24));
-            
-            return daysLeft;
-        },
+        daysUntil() { return calculateDaysUntil(this.date); },
         progressPercent() 
         {
             const maxDays = 365;
@@ -188,6 +186,42 @@ async function migrateFromLocalStorage()
 
     localStorage.setItem(MIGRATED_KEY, 'true');
 }
+// Таблиця маршрутів SPA для переходу між сторінками без перезавантаження
+const routes = 
+[
+    { path: '/', view: 'renderHome' },
+    { path: '/events/:id', view: 'renderEventDetail' },
+    { path: '/saved', view: 'renderSaved' }
+];
+
+function matchRoute(path) 
+{
+    const pathParts = path.split('/').filter(Boolean);
+
+    for (const route of routes) 
+    {
+        const routeParts = route.path.split('/').filter(Boolean);
+        if (routeParts.length !== pathParts.length) 
+            continue;
+
+        const params = {};
+        const isMatch = routeParts.every((part, i) => 
+        {
+            if (part.startsWith(':')) 
+            {
+                params[part.slice(1)] = pathParts[i];
+                return true;
+            }
+            return part === pathParts[i];
+        });
+
+        if (isMatch) 
+            return { view: route.view, params };
+    }
+
+    return null;
+}
+
 
 Vue.createApp({
     components: 
@@ -209,6 +243,9 @@ Vue.createApp({
             error: null,
             selectedCategory: 'Всі',
             selectedEvent: null,
+            currentView: 'home',
+            routeParams: {},
+            holidaysLoaded: false,
 
             newEvent: 
             {
@@ -231,15 +268,44 @@ Vue.createApp({
             console.error(error);
             this.error = 'IndexedDB недоступна.';
         }
+
+        document.addEventListener('click', (event) => 
+        {
+            const link = event.target.closest('a[data-link]');
+            if (!link) return;
+            event.preventDefault();
+            this.navigate(link.getAttribute('href'));
+        });
+
+        try 
+        {
+            await migrateFromLocalStorage();
+            await this.refreshEvents();
+        } 
+        catch (error) 
+        {
+            console.error(error);
+            this.error = 'IndexedDB недоступна.';
+        }
+
+        window.addEventListener('hashchange', () => this.renderRoute());
+
+        document.addEventListener('click', (event) => 
+        {
+            const link = event.target.closest('a[data-link]');
+            if (!link) return;
+            event.preventDefault();
+            this.navigate(link.getAttribute('href'));
+        });
+
+        await this.renderRoute();
     },
     computed: 
     {
         filteredEvents() 
         {
             let result = this.events;
-            if (this.selectedCategory === 'Обрані') 
-                result = this.events.filter(event => event.isFavorite);
-            else if (this.selectedCategory !== 'Всі') 
+            if (this.selectedCategory !== 'Всі') 
                 result = this.events.filter(event => event.category === this.selectedCategory);
 
             const today = new Date().setHours(0, 0, 0, 0);
@@ -256,10 +322,22 @@ Vue.createApp({
 
                 return (dateA < today) - (dateB < today) || dateA - dateB;
             });
+        },
+
+        savedEvents() 
+        {
+            return this.events.filter(event => event.isFavorite);
+        },
+        currentEvent() 
+        {
+            const id = Number(this.routeParams.id);
+            return this.events.find(event => event.id === id) || null;
         }
     },
     methods: 
     {
+        getDaysUntil(dateStr) { return calculateDaysUntil(dateStr); },
+
         selectEvent(event)
         {
             this.error = null;
@@ -438,6 +516,58 @@ Vue.createApp({
 
             const maxId = this.events.length > 0 ? Math.max(...this.events.map(e => e.id)) : 0;
             this.nextId = maxId + 1;
+        },
+
+        async renderRoute() 
+        {
+            const path = location.hash.slice(1) || '/';
+            const match = matchRoute(path);
+
+            if (!match) 
+            {
+                this.currentView = 'not-found';
+                return;
+            }
+
+            await this[match.view](match.params);
+        },
+
+        async renderHome() 
+        {
+            this.currentView = 'home';
+            if (!this.holidaysLoaded) 
+            {
+                await this.loadData();
+                this.holidaysLoaded = true;
+            }
+        },
+
+        renderEventDetail(params) 
+        {
+            this.routeParams = params;
+            this.currentView = 'detail';
+        },
+
+        async renderSaved() 
+        {
+            await this.refreshEvents();
+            this.currentView = 'saved';
+        },
+
+        navigate(path) 
+        {
+            const targetHash = path.startsWith('#') ? path : '#' + path;
+            if (location.hash !== targetHash) 
+                location.hash = targetHash;
+            else 
+                this.renderRoute();
+        },
+
+        selectEvent(event) 
+        {
+            this.error = null;
+            this.selectedEvent = event;
+            this.navigate(`/events/${event.id}`);
         },
     }
 }).mount('#app');
