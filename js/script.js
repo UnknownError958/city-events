@@ -350,55 +350,37 @@ Vue.createApp({
         {
             this.loading = true;
             this.error = null;
-            const url = 'https://date.nager.at/api/v3/PublicHolidays/2026/UA';
+            const url = '/api/events';
 
             try 
             {
                 const response = await fetch(url);
                 if (!response.ok) 
-                {
                     throw new Error('Дані про події не знайдено');
-                }
-                
+
                 const data = await response.json();
-                
-                const adaptedEvents = data.map(holiday => (
+
+                const newEvents = data.filter(item => 
+                    !this.events.some(e => e.title === item.title && e.date === item.date)
+                ).map(item => (
                 {
                     id: this.nextId++,
-                    title: holiday.localName,
-                    category: 'Свято',
-                    location: 'Загальноміська подія',
-                    date: holiday.date.split('-').reverse().join('.'),
+                    title: item.title,
+                    category: item.category,
+                    location: item.location,
+                    date: item.date,
                     isFavorite: false
                 }));
 
-                const newHolidays = data.filter(holiday => 
-                {
-                    const formattedDate = holiday.date.split('-').reverse().join('.');
-                    return !this.events.some(e => e.title === holiday.localName && e.date === formattedDate);
-                }).map(holiday => (
-                {
-                    id: this.nextId++,
-                    title: holiday.localName,
-                    category: 'Свято',
-                    location: 'Загальноміська подія',
-                    date: holiday.date.split('-').reverse().join('.'),
-                    isFavorite: false
-                }));
-
-                this.events.push(...newHolidays);
+                this.events.push(...newEvents);
             } 
             catch (error) 
             {
                 if (error.message === 'Failed to fetch' || error.name === 'TypeError') 
-                {
                     this.error = 'Помилка мережі';
-                }
                 else 
-                {
                     this.error = error.message;
-                }
-                
+
                 console.error('Деталі помилки: ', error);
             } 
             finally 
@@ -406,6 +388,7 @@ Vue.createApp({
                 this.loading = false;
             }
         },
+
 
 
         handleInvalidTitle(event) 
