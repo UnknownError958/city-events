@@ -35,3 +35,4 @@ app.listen(PORT, () =>
     console.log(`Сервер запущено на http://localhost:${PORT}`);
 });
 
+module.exports = app;
