@@ -30,9 +30,12 @@ app.use('/api', (req, res) =>
 });
 
 
-app.listen(PORT, () => 
+if (require.main === module) 
 {
-    console.log(`Сервер запущено на http://localhost:${PORT}`);
-});
+    app.listen(PORT, () => 
+    {
+        console.log(`Сервер запущено на http://localhost:${PORT}`);
+    });
+}
 
 module.exports = app;
